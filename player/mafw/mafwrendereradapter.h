@@ -47,6 +47,8 @@ public slots:
     void setXid(uint Xid);
     void setErrorPolicy(uint errorPolicy);
     void setColorKey(int colorKey);
+    void setPlaybackSpeed(double speed);
+    void getPlaybackSpeed();
 
 signals:
     void ready();
@@ -108,6 +110,7 @@ private:
 
     // Property callbacks
     static void onVolumeReceived(MafwExtension *, const gchar *, GValue *value, gpointer self, const GError *error);
+    static void onPlaybackSpeedReceived(MafwExtension *, const gchar *name, GValue *value, gpointer self, const GError *error);
 
 #ifdef MAFW_WORKAROUNDS
     MafwPlaylistAdapter *playlist;

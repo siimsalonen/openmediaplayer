@@ -85,6 +85,7 @@ private:
     void setSong(int index);
     void setTitle(QString title);
     void updateTitle();
+    void updateSpeedButtons(double speed);
     void setArtist(QString artist);
     void setAlbum(QString album);
     void setLyrics(QString text, QColor color);
@@ -137,6 +138,7 @@ private slots:
     void onItemDropped(QListWidgetItem *item, int from);
     void onItemMoved(uint from, uint to);
     void onPropertyChanged(const QString &name, const QVariant &value);
+    void onSpeedButtonClicked();
     void onStateChanged(MafwPlayState state);
     void onPositionChanged(int position);
     void onStatusReceived(MafwPlaylist *, uint index, MafwPlayState state);

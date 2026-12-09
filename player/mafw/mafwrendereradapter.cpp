@@ -213,6 +213,22 @@ void MafwRendererAdapter::setColorKey(int colorKey)
         mafw_extension_set_property_int(MAFW_EXTENSION(this->renderer), MAFW_PROPERTY_RENDERER_COLORKEY, colorKey);
 }
 
+// "playback-speed" (double) exists only in the patched mafw-gst-renderer
+#define PROPERTY_PLAYBACK_SPEED "playback-speed"
+
+void MafwRendererAdapter::setPlaybackSpeed(double speed)
+{
+    if (renderer)
+        mafw_extension_set_property_double(MAFW_EXTENSION(renderer), PROPERTY_PLAYBACK_SPEED, speed);
+}
+
+// The answer arrives as propertyChanged(); nothing if the renderer lacks it
+void MafwRendererAdapter::getPlaybackSpeed()
+{
+    if (renderer)
+        mafw_extension_get_property(MAFW_EXTENSION(renderer), PROPERTY_PLAYBACK_SPEED, onPlaybackSpeedReceived, this);
+}
+
 //--- Signal handlers ----------------------------------------------------------
 
 void MafwRendererAdapter::onBufferingInfo(MafwRenderer *, gfloat status, gpointer self)
@@ -341,4 +357,10 @@ void MafwRendererAdapter::onCurrentMetadataReceived(MafwRenderer *, const gchar 
 void MafwRendererAdapter::onVolumeReceived(MafwExtension *, const gchar *, GValue *value, gpointer self, const GError *error)
 {
     emit static_cast<MafwRendererAdapter*>(self)->volumeReceived(g_value_get_uint(value), MafwUtils::toQString(error));
+}
+
+void MafwRendererAdapter::onPlaybackSpeedReceived(MafwExtension *, const gchar *name, GValue *value, gpointer self, const GError *error)
+{
+    if (!error && value)
+        emit static_cast<MafwRendererAdapter*>(self)->propertyChanged(name, MafwUtils::toQVariant(value));
 }

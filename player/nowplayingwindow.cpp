@@ -149,12 +149,22 @@ NowPlayingWindow::NowPlayingWindow(QWidget *parent, MafwRegistryAdapter *mafwReg
     connect(playlistQM, SIGNAL(gotItem(QString,GHashTable*,uint)), this, SLOT(onItemReceived(QString,GHashTable*,uint)));
     connect(ui->songList->verticalScrollBar(), SIGNAL(valueChanged(int)), playlistQM, SLOT(setPriority(int)));
 
+    // Speed buttons stay hidden unless the renderer has "playback-speed"
+    ui->speed125Button->setProperty("speed", 1.25);
+    ui->speed150Button->setProperty("speed", 1.5);
+    ui->speed175Button->setProperty("speed", 1.75);
+    ui->speed125Button->hide();
+    ui->speed150Button->hide();
+    ui->speed175Button->hide();
+
     if (mafwRenderer->isReady()) {
         mafwRenderer->getStatus();
         mafwRenderer->getVolume();
+        mafwRenderer->getPlaybackSpeed();
     } else {
         connect(mafwRenderer, SIGNAL(ready()), mafwRenderer, SLOT(getStatus()));
         connect(mafwRenderer, SIGNAL(ready()), mafwRenderer, SLOT(getVolume()));
+        connect(mafwRenderer, SIGNAL(ready()), mafwRenderer, SLOT(getPlaybackSpeed()));
     }
 }
 
@@ -331,6 +341,30 @@ void NowPlayingWindow::onPropertyChanged(const QString &name, const QVariant &va
 {
     if (name == MAFW_PROPERTY_RENDERER_VOLUME && !ui->volumeSlider->isSliderDown())
         ui->volumeSlider->setValue(value.toInt());
+    else if (name == "playback-speed") {
+        ui->speed125Button->show();
+        ui->speed150Button->show();
+        ui->speed175Button->show();
+        updateSpeedButtons(value.toDouble());
+    }
+}
+
+// A speed button sets its speed; tapping the active one goes back to 1.0
+void NowPlayingWindow::onSpeedButtonClicked()
+{
+    QAbstractButton *button = qobject_cast<QAbstractButton*>(sender());
+    double speed = button && button->isChecked() ? button->property("speed").toDouble() : 1.0;
+
+    updateSpeedButtons(speed);
+    mafwRenderer->setPlaybackSpeed(speed);
+}
+
+void NowPlayingWindow::updateSpeedButtons(double speed)
+{
+    QList<QAbstractButton*> buttons;
+    buttons << ui->speed125Button << ui->speed150Button << ui->speed175Button;
+    foreach (QAbstractButton *b, buttons)
+        b->setChecked(qAbs(b->property("speed").toDouble() - speed) < 0.01);
 }
 
 void NowPlayingWindow::setButtonIcons()
@@ -445,6 +479,9 @@ void NowPlayingWindow::connectSignals()
     connect(mafwRenderer, SIGNAL(stateChanged(MafwPlayState)), this, SLOT(onStateChanged(MafwPlayState)));
     connect(mafwRenderer, SIGNAL(mediaChanged(int,QString)), this, SLOT(onMediaChanged(int)));
     connect(mafwRenderer, SIGNAL(propertyChanged(QString,QVariant)), this, SLOT(onPropertyChanged(QString,QVariant)));
+    connect(ui->speed125Button, SIGNAL(clicked()), this, SLOT(onSpeedButtonClicked()));
+    connect(ui->speed150Button, SIGNAL(clicked()), this, SLOT(onSpeedButtonClicked()));
+    connect(ui->speed175Button, SIGNAL(clicked()), this, SLOT(onSpeedButtonClicked()));
     connect(mafwRenderer, SIGNAL(positionReceived(int,QString)), this, SLOT(onPositionChanged(int)));
     connect(mafwRenderer, SIGNAL(volumeReceived(int,QString)), ui->volumeSlider, SLOT(setValue(int)));
     connect(mafwRenderer, SIGNAL(statusReceived(MafwPlaylist*,uint,MafwPlayState,QString,QString)),
