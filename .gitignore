@@ -1,0 +1,8 @@
+# dpkg-buildpackage output
+/build-stamp
+/builddir/
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/openmediaplayer/
+/debian/openmediaplayer-dbg/

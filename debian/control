@@ -64,6 +64,5 @@ Package: openmediaplayer-dbg
 Architecture: armel
 Section: debug
 Priority: extra
-Depends:
-    openmediaplayer (= ${binary:Version}),
+Depends: openmediaplayer (= ${binary:Version})
 Description: Debugging symbols for Open Media Player

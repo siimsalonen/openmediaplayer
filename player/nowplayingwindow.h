@@ -46,6 +46,7 @@ public:
     static void destroy();
     ~NowPlayingWindow();
     QString currentURI;
+    QString metadataTitle;
     QString currentMIME;
     QString defaultWindowTitle;
     bool eventFilter(QObject *object, QEvent *event);
@@ -83,6 +84,7 @@ private:
     void setButtonIcons();
     void setSong(int index);
     void setTitle(QString title);
+    void updateTitle();
     void setArtist(QString artist);
     void setAlbum(QString album);
     void setLyrics(QString text, QColor color);

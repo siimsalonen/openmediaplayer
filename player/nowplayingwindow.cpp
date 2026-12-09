@@ -18,6 +18,21 @@
 
 #include "nowplayingwindow.h"
 
+// The theme icons are 64x64 and QIcon never scales a pixmap up,
+// so scale them to the 96x96 size of the prev/play/next buttons.
+static QIcon bigIcon(const QString &path)
+{
+    return QIcon(QPixmap(path).scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+}
+
+// File name (last path component, percent-decoded) of a URI or a MAFW
+// object ID such as "localtagfs::music/songs/%2Fhome%2Fuser%2Fsong.mp3"
+static QString fileNameFromUri(const QString &uri)
+{
+    QString decoded = QUrl::fromPercentEncoding(uri.toUtf8());
+    return decoded.mid(decoded.lastIndexOf('/') + 1);
+}
+
 NowPlayingWindow* NowPlayingWindow::instance = NULL;
 
 NowPlayingWindow* NowPlayingWindow::acquire(QWidget *parent, MafwRegistryAdapter *mafwRegistry)
@@ -207,6 +222,7 @@ void NowPlayingWindow::setAlbumImage(QString image)
     albumArt = albumArt.scaled(QSize(295, 295), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     item = new QGraphicsPixmapItem(albumArt);
     albumArtSceneLarge->addItem(item);
+    item->setPos((ui->coverViewLarge->width() - albumArt.width()) / 2, 0);
     m->setItem(item);
 
     ui->coverViewSmall->setScene(albumArtSceneSmall);
@@ -216,6 +232,7 @@ void NowPlayingWindow::setAlbumImage(QString image)
     albumArt = albumArt.scaled(QSize(80, 80), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     item = new QGraphicsPixmapItem(albumArt);
     albumArtSceneSmall->addItem(item);
+    item->setPos((ui->coverViewSmall->width() - albumArt.width()) / 2, 0);
     m->setItem(item);
 
     /*QTransform t;
@@ -239,6 +256,24 @@ void NowPlayingWindow::setTitle(QString title)
 
     if (!this->isActiveWindow())
         this->setWindowTitle(title);
+}
+
+// Show the metadata title; without one, the file name of the current
+// URI or playlist item, so untagged files are not "(unknown song)"
+void NowPlayingWindow::updateTitle()
+{
+    QString title = metadataTitle;
+
+    if (title.isEmpty())
+        title = fileNameFromUri(currentURI);
+
+    if (title.isEmpty()) {
+        QListWidgetItem *item = ui->songList->item(currentSong);
+        if (item)
+            title = fileNameFromUri(item->data(UserRoleObjectID).toString());
+    }
+
+    setTitle(title.isEmpty() ? tr("(unknown song)") : title);
 }
 
 void NowPlayingWindow::setArtist(QString artist)
@@ -300,9 +335,9 @@ void NowPlayingWindow::onPropertyChanged(const QString &name, const QVariant &va
 
 void NowPlayingWindow::setButtonIcons()
 {
-    ui->prevButton->setIcon(QIcon(prevButtonIcon));
-    ui->playButton->setIcon(QIcon(playButtonIcon));
-    ui->nextButton->setIcon(QIcon(nextButtonIcon));
+    ui->prevButton->setIcon(bigIcon(prevButtonIcon));
+    ui->playButton->setIcon(bigIcon(playButtonIcon));
+    ui->nextButton->setIcon(bigIcon(nextButtonIcon));
     ui->shuffleButton->setIcon(QIcon(shuffleButtonIcon));
     ui->repeatButton->setIcon(QIcon(repeatButtonIcon));
     ui->volumeButton->setIcon(QIcon(volumeButtonIcon));
@@ -315,7 +350,7 @@ void NowPlayingWindow::onStateChanged(MafwPlayState state)
     if (state == Paused) {
         ui->positionSlider->setEnabled(isMediaSeekable);
 
-        ui->playButton->setIcon(QIcon(playButtonIcon));
+        ui->playButton->setIcon(bigIcon(playButtonIcon));
         disconnect(ui->playButton, SIGNAL(clicked()), 0, 0);
         connect(ui->playButton, SIGNAL(clicked()), mafwRenderer, SLOT(resume()));
 
@@ -325,14 +360,14 @@ void NowPlayingWindow::onStateChanged(MafwPlayState state)
     else if (state == Playing) {
         ui->positionSlider->setEnabled(isMediaSeekable);
 
-        ui->playButton->setIcon(QIcon(pauseButtonIcon));
+        ui->playButton->setIcon(bigIcon(pauseButtonIcon));
         disconnect(ui->playButton, SIGNAL(clicked()), 0, 0);
         connect(ui->playButton, SIGNAL(clicked()), mafwRenderer, SLOT(pause()));
 
         startPositionTimer();
     }
     else if (state == Stopped) {
-        ui->playButton->setIcon(QIcon(playButtonIcon));
+        ui->playButton->setIcon(bigIcon(playButtonIcon));
         disconnect(ui->playButton, SIGNAL(clicked()), 0, 0);
         connect(ui->playButton, SIGNAL(clicked()), mafwRenderer, SLOT(play()));
 
@@ -522,15 +557,13 @@ void NowPlayingWindow::onItemMoved(uint from, uint to)
 void NowPlayingWindow::onMetadataChanged(QString key, QVariant value)
 {
     if (key == MAFW_METADATA_KEY_TITLE) {
-        if (value.isNull()) {
-            setTitle(tr("(unknown song)"));
-        } else {
-            QString title = value.toString();
-            setTitle(title);
+        metadataTitle = value.isNull() ? QString() : value.toString();
+        updateTitle();
 
+        if (!metadataTitle.isEmpty()) {
             QListWidgetItem* item = ui->songList->item(currentSong);
             if (item && item->data(UserRoleSongTitle).toString().isEmpty())
-                item->setData(UserRoleSongTitle, title);
+                item->setData(UserRoleSongTitle, metadataTitle);
         }
     }
     else if (key == MAFW_METADATA_KEY_ARTIST) {
@@ -587,6 +620,9 @@ void NowPlayingWindow::onMetadataChanged(QString key, QVariant value)
     else if (key == MAFW_METADATA_KEY_URI) {
         currentURI = value.toString();
 
+        if (metadataTitle.isEmpty())
+            updateTitle();
+
         if (albumArtPath == defaultAlbumImage)
             detectAlbumImage();
     }
@@ -641,7 +677,7 @@ void NowPlayingWindow::onOrientationChanged(int w, int h)
 
         ui->infoLayout->setContentsMargins(0,0,16,0);
         ui->volumeWidget->setContentsMargins(0,0,9,9);
-        ui->buttonsLayout->setSpacing(60);
+        ui->buttonsLayout->setSpacing(40);
 
         ui->titleLabel->setAlignment(Qt::AlignLeft);
         ui->artistLabel->setAlignment(Qt::AlignLeft);
@@ -659,7 +695,7 @@ void NowPlayingWindow::onOrientationChanged(int w, int h)
 
         ui->infoLayout->setContentsMargins(16,0,16,0);
         ui->volumeWidget->setContentsMargins(18,0,9,9);
-        ui->buttonsLayout->setSpacing(27);
+        ui->buttonsLayout->setSpacing(10);
 
         ui->titleLabel->setAlignment(Qt::AlignHCenter);
         ui->artistLabel->setAlignment(Qt::AlignHCenter);
@@ -741,12 +777,12 @@ void NowPlayingWindow::onRepeatButtonToggled(bool checked)
 
 void NowPlayingWindow::onNextButtonPressed()
 {
-    ui->nextButton->setIcon(QIcon(ui->nextButton->isDown() ? nextButtonPressedIcon : nextButtonIcon));
+    ui->nextButton->setIcon(bigIcon(ui->nextButton->isDown() ? nextButtonPressedIcon : nextButtonIcon));
 }
 
 void NowPlayingWindow::onPrevButtonPressed()
 {
-    ui->prevButton->setIcon(QIcon(ui->prevButton->isDown() ? prevButtonPressedIcon : prevButtonIcon));
+    ui->prevButton->setIcon(bigIcon(ui->prevButton->isDown() ? prevButtonPressedIcon : prevButtonIcon));
 }
 
 void NowPlayingWindow::onVolumeSliderPressed()
@@ -947,7 +983,9 @@ void NowPlayingWindow::onItemReceived(QString objectId, GHashTable *metadata, ui
         GValue *v;
 
         v = mafw_metadata_first(metadata, MAFW_METADATA_KEY_TITLE);
-        QString title = v ? QString::fromUtf8(g_value_get_string (v)) : tr("(unknown song)");
+        QString title = v ? QString::fromUtf8(g_value_get_string (v)) : fileNameFromUri(objectId);
+        if (title.isEmpty())
+            title = tr("(unknown song)");
 
         v = mafw_metadata_first(metadata, MAFW_METADATA_KEY_ARTIST);
         QString artist = v ? QString::fromUtf8(g_value_get_string(v)) : tr("(unknown artist)");
@@ -966,6 +1004,9 @@ void NowPlayingWindow::onItemReceived(QString objectId, GHashTable *metadata, ui
         item->setData(UserRoleSongAlbum, album);
         item->setData(UserRoleSongArtist, artist);
         item->setData(UserRoleObjectID, objectId);
+
+        if ((int) index == currentSong && metadataTitle.isEmpty())
+            updateTitle();
     } else {
         item->setData(UserRoleSongTitle, tr("Information not available"));
         item->setData(UserRoleSongDuration, Duration::Blank);

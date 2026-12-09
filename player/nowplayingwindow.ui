@@ -48,13 +48,13 @@
            <property name="minimumSize">
             <size>
              <width>340</width>
-             <height>350</height>
+             <height>320</height>
             </size>
            </property>
            <property name="maximumSize">
             <size>
              <width>340</width>
-             <height>350</height>
+             <height>320</height>
             </size>
            </property>
            <property name="focusPolicy">
@@ -361,10 +361,10 @@
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
        </property>
        <property name="minimumHeight">
-        <number>70</number>
+        <number>100</number>
        </property>
        <property name="maximumHeight">
-        <number>70</number>
+        <number>100</number>
        </property>
        <layout class="QHBoxLayout" name="toolbarLayout">
         <property name="spacing">
@@ -388,18 +388,30 @@
            <sizepolicy hsizetype="Expanding" vsizetype="Expanding"/>
           </property>
           <layout class="QHBoxLayout" name="buttonsLayout">
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
            <item>
             <widget class="QToolButton" name="prevButton">
              <property name="minimumSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="styleSheet">
@@ -407,8 +419,8 @@
              </property>
              <property name="iconSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="autoRepeat">
@@ -429,14 +441,14 @@
              </property>
              <property name="minimumSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="styleSheet">
@@ -444,8 +456,8 @@
              </property>
              <property name="iconSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
             </widget>
@@ -454,14 +466,14 @@
             <widget class="QToolButton" name="nextButton">
              <property name="minimumSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="styleSheet">
@@ -469,8 +481,8 @@
              </property>
              <property name="iconSize">
               <size>
-               <width>64</width>
-               <height>64</height>
+               <width>96</width>
+               <height>96</height>
               </size>
              </property>
              <property name="autoRepeat">
