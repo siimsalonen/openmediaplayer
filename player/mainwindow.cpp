@@ -113,6 +113,9 @@ MainWindow::~MainWindow()
     else if (action == "pause-playback")
         mafwRenderer->pause();
 
+    // The renderer outlives OMP and is shared with other players
+    mafwRenderer->setPlaybackSpeed(1.0);
+
     delete ui;
 }
 
